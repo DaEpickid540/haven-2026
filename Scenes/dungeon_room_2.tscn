@@ -41,7 +41,7 @@ position = Vector2(504, 816)
 collision_layer = 0
 collision_mask = 3
 script = ExtResource("4_exit")
-target_scene = "res://Scenes/dungeon_room_1.tscn"
+target_scene = "res://Scenes/dungeon_room_arena_1.tscn"
 target_entry = "FromRoom2"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ExitToRoom1" unique_id=1305464863]
@@ -52,7 +52,8 @@ position = Vector2(124, 220)
 collision_layer = 0
 collision_mask = 3
 script = ExtResource("4_exit")
-target_scene = "res://Scenes/dungeon_room_3.tscn"
+target_scene = "res://Scenes/dungeon_room_arena_2.tscn"
+target_entry = "FromRoom2"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ExitToRoom2" unique_id=1600627430]
 position = Vector2(16, -20)

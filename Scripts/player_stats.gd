@@ -48,6 +48,8 @@ const SUICIDE_STREAK := 3
 
 # scene -> {path: true}
 var cleared := {}
+# permanent
+var guards := {}
 # this life
 var reached := {}
 var made_progress := false
@@ -163,6 +165,17 @@ func mark_cleared(node: Node) -> void:
 	cleared[scene][node.owner.get_path_to(node)] = true
 
 
+# guards
+
+func beat_guard(id: String) -> void:
+	made_progress = true
+	guards[id] = true
+
+
+func is_guard_beaten(id: String) -> bool:
+	return guards.has(id)
+
+
 # refill
 func entered_level(key: String) -> void:
 	if not REFILLS.has(key) or reached.has(key):
@@ -225,6 +238,7 @@ func reset_character() -> void:
 		upgraded.emit(stat, 1)
 	deaths = 0
 	cleared.clear()
+	guards.clear()
 	reached.clear()
 	made_progress = false
 	punished = false

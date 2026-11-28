@@ -8,7 +8,7 @@ A top-down dungeon crawler made for **Hack Club Haven 2026**.
 
 ## How to play
 
-Start in the hub, head into the dungeon, fight through three rooms and beat the boss slime in the last one. Collect coins and spend them at the shopkeeper in the hub on upgrades.
+Start in the hub, head into the dungeon, fight through three rooms and beat the boss slime in the last one. Between rooms 1 and 2, and 2 and 3, a mini-boss arena blocks the way; beat it once and it stays open for good. Collect coins and spend them at the shopkeeper in the hub on upgrades.
 
 | Action   | Keys          |
 | -------- | ------------- |

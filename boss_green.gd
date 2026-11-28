@@ -9,6 +9,14 @@ extends CharacterBody2D
 @export var loot_rewarded := 5
 # waits
 @export var asleep := false
+# miniboss
+@export var guard_id := ""
+# proximity
+@export var wake_range := 0.0
+# hitbox
+@export var damage_size := Vector2.ZERO
+
+signal defeated
 
 const WIN_SCREEN := preload("res://Scenes/win_screen.tscn")
 const WIN_DELAY := 0.6
@@ -22,8 +30,16 @@ var is_attacking = false
 var _attack_timer := 0.0
 
 func _ready() -> void:
+	# beaten
+	if not guard_id.is_empty() and PlayerStats.is_guard_beaten(guard_id):
+		queue_free()
+		return
 	dying = false
 	health = max_health
+	if damage_size != Vector2.ZERO:
+		var box := RectangleShape2D.new()
+		box.size = damage_size
+		$DamageArea/CollisionShape2D.shape = box
 	
 	if animated_sprite_2d:
 		animated_sprite_2d.position.y = 0
@@ -34,6 +50,11 @@ func wake() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if asleep and not dying and wake_range > 0.0:
+		var near := get_player()
+		if near and global_position.distance_to(near.global_position) < wake_range:
+			wake()
+			RoomBanner.show_name(display_name)
 	if dying or asleep:
 		return
 
@@ -124,10 +145,18 @@ func take_damage(amount: int) -> void:
 		velocity = Vector2.ZERO
 		damage_area.set_deferred("monitoring", false)
 		PlayerStats.add_coins(loot_rewarded)
+		if not guard_id.is_empty():
+			PlayerStats.beat_guard(guard_id)
 		animated_sprite_2d.play("death")
 
 		await animated_sprite_2d.animation_finished
 		hide()
+		# miniboss
+		if not guard_id.is_empty():
+			Audio.play_sfx("enemy_die")
+			defeated.emit()
+			queue_free()
+			return
 		await get_tree().create_timer(WIN_DELAY, false).timeout
 		var player := get_player()
 		if player == null or player.dying:

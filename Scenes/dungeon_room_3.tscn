@@ -277,7 +277,7 @@ position = Vector2(136, 202)
 collision_layer = 0
 collision_mask = 3
 script = ExtResource("9_exit")
-target_scene = "res://Scenes/dungeon_room_2.tscn"
+target_scene = "res://Scenes/dungeon_room_arena_2.tscn"
 target_entry = "FromRoom3"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ExitToRoom2" unique_id=911604528]
