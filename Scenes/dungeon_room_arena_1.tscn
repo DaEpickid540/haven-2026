@@ -41,13 +41,15 @@ modulate = Color(1, 0.7, 0.5, 1)
 position = Vector2(168, 80)
 scale = Vector2(1.5, 1.5)
 display_name = "Slime Brute"
-max_health = 5
-attack_damage = 1
+max_health = 8
+attack_damage = 2
 loot_rewarded = 6
 asleep = true
 guard_id = "room1"
 wake_range = 120.0
 damage_size = Vector2(44, 30)
+attack_interval = 3.5
+chase_speed = 28.0
 
 [node name="GuardGate" type="Node" parent="." unique_id=1031094925]
 script = ExtResource("5_c8tef")

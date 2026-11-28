@@ -20,6 +20,20 @@ Start in the hub, head into the dungeon, fight through three rooms and beat the 
 
 You can also use your phone as a controller: scan the QR code shown on the game screen, or enter the code at https://deathbounce.web.app/controller.html.
 
+### Testing cheats
+
+These only work in debug builds (running from the Godot editor). Release exports, like the web build, ignore them.
+
+| Key | Cheat                                     |
+| --- | ----------------------------------------- |
+| F1  | Toggle god mode (take no damage)          |
+| F2  | Toggle one-shot (every hit does 999)      |
+| F3  | +500 coins                                |
+| F4  | Warp to the first mini-boss arena         |
+| F5  | Warp to the second mini-boss arena        |
+| F6  | Warp to the final boss room               |
+| F7  | Respawn the mini-bosses                   |
+
 ## Screenshots
 
 ![Hub](screenshots/hub.png)

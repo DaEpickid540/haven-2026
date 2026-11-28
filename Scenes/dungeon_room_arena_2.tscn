@@ -41,14 +41,19 @@ modulate = Color(0.6, 0.9, 1, 1)
 position = Vector2(168, 80)
 scale = Vector2(1.75, 1.75)
 display_name = "Slime Warden"
-max_health = 8
-attack_damage = 1
-attack_interval = 4.5
-loot_rewarded = 8
+max_health = 10
+attack_damage = 2
+attack_interval = 3.0
+loot_rewarded = 10
 asleep = true
 guard_id = "room2"
 wake_range = 120.0
 damage_size = Vector2(44, 30)
+chase_speed = 34.0
+fake_name = "Slime Brute"
+fake_health = 8
+fake_line = "BRUTE?! Who said that?
+I am the SLIME WARDEN!"
 
 [node name="GuardGate" type="Node" parent="." unique_id=69224106]
 script = ExtResource("5_1imxv")

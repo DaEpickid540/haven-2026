@@ -15,11 +15,23 @@ extends CharacterBody2D
 @export var wake_range := 0.0
 # hitbox
 @export var damage_size := Vector2.ZERO
+# chase
+@export var chase_speed := 0.0
+# prank
+@export var fake_name := ""
+@export var fake_health := 0
+@export_multiline var fake_line := ""
 
 signal defeated
 
 const WIN_SCREEN := preload("res://Scenes/win_screen.tscn")
+const BossBar := preload("res://Scripts/boss_bar.gd")
 const WIN_DELAY := 0.6
+const CHASE_STOP := 14.0
+const LINE_TIME := 2.2
+const WRONG_BAR := "Wait...
+looks like this is
+the wrong boss bar."
 
 @onready var animated_sprite_2d: AnimatedSprite2D = $AnimatedSprite2D
 @onready var damage_area: Area2D = $DamageArea
@@ -28,6 +40,9 @@ var health: int
 var dying = false
 var is_attacking = false
 var _attack_timer := 0.0
+var _bar: BossBar = null
+var _faked := true
+var _faking := false
 
 func _ready() -> void:
 	# beaten
@@ -36,6 +51,10 @@ func _ready() -> void:
 		return
 	dying = false
 	health = max_health
+	# once
+	_faked = fake_name.is_empty() or PlayerStats.is_guard_beaten(guard_id + ":reveal")
+	if not _faked:
+		health = fake_health
 	if damage_size != Vector2.ZERO:
 		var box := RectangleShape2D.new()
 		box.size = damage_size
@@ -47,6 +66,12 @@ func _ready() -> void:
 func wake() -> void:
 	asleep = false
 	_attack_timer = 0.0
+	_bar = BossBar.new()
+	get_tree().current_scene.add_child(_bar)
+	if _faked:
+		_bar.open(display_name, max_health, health)
+	else:
+		_bar.open(fake_name, fake_health, health)
 
 
 func _physics_process(delta: float) -> void:
@@ -54,8 +79,7 @@ func _physics_process(delta: float) -> void:
 		var near := get_player()
 		if near and global_position.distance_to(near.global_position) < wake_range:
 			wake()
-			RoomBanner.show_name(display_name)
-	if dying or asleep:
+	if dying or asleep or _faking:
 		return
 
 	# contact
@@ -77,7 +101,10 @@ func _physics_process(delta: float) -> void:
 	
 	var player = get_player()
 	if player:
-		var dir_x = player.global_position.x - global_position.x
+		var to: Vector2 = player.global_position - global_position
+		if chase_speed > 0.0 and to.length() > CHASE_STOP:
+			velocity = to.normalized() * chase_speed
+		var dir_x = to.x
 		if dir_x != 0:
 			animated_sprite_2d.scale.x = sign(dir_x) * abs(animated_sprite_2d.scale.x)
 
@@ -104,6 +131,8 @@ func execute_pound_attack() -> void:
 	is_attacking = false
 
 func check_and_damage_player_in_range() -> void:
+	if _faking:
+		return
 	for other_area in damage_area.get_overlapping_areas():
 		var player := other_area.get_parent() as Player
 		if player != null and other_area.name == "Hurtbox":
@@ -124,6 +153,8 @@ func damage_overlapping_player() -> void:
 			return
 
 func apply_contact_to_player(player: Player) -> void:
+	if _faking or asleep:
+		return
 	if not player.take_damage(contact_damage, Vector2.INF, display_name):
 		return
 
@@ -134,14 +165,25 @@ func apply_contact_to_player(player: Player) -> void:
 	player.knockback(push_dir * contact_knockback_force)
 
 func take_damage(amount: int) -> void:
-	if dying:
+	if dying or _faking:
 		return
 
 	health -= amount
 	Juice.hit(animated_sprite_2d, amount, Juice.ENEMY_HIT, 0.35)
 	PlayerStats.made_progress = true
+	# gotcha
+	if not _faked and health <= 1:
+		health = 1
+		if _bar:
+			_bar.set_health(health)
+		_fake_out()
+		return
+	if _bar:
+		_bar.set_health(maxi(health, 0))
 	if health <= 0:
 		dying = true
+		if _bar:
+			_bar.close()
 		velocity = Vector2.ZERO
 		damage_area.set_deferred("monitoring", false)
 		PlayerStats.add_coins(loot_rewarded)
@@ -172,3 +214,24 @@ func _on_damage_area_entered(other_area: Area2D) -> void:
 	var player := other_area.get_parent() as Player
 	if player != null and other_area.name == "Hurtbox":
 		apply_contact_to_player(player)
+
+
+# prank
+func _fake_out() -> void:
+	_faking = true
+	_faked = true
+	PlayerStats.beat_guard(guard_id + ":reveal")
+	velocity = Vector2.ZERO
+	Audio.play_sfx("hit")
+	var line: Label = _bar.say(fake_line)
+	await get_tree().create_timer(LINE_TIME, false).timeout
+	line.queue_free()
+	# menu
+	while get_tree().paused:
+		await get_tree().process_frame
+	_attack_timer = 0.0
+	get_tree().paused = true
+	await _bar.correct(display_name, max_health, WRONG_BAR)
+	health = max_health
+	get_tree().paused = false
+	_faking = false

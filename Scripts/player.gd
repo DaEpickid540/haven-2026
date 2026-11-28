@@ -65,7 +65,7 @@ func _spawn_grave() -> void:
 
 
 func take_damage(amount: int, from := Vector2.INF, source := "") -> bool:
-	if _hurt_timer > 0.0 or dying or _dash_timer > 0.0:
+	if _hurt_timer > 0.0 or dying or _dash_timer > 0.0 or Cheats.god:
 		return false
 	_hurt_timer = HURT_COOLDOWN
 	Audio.play_sfx("hurt")

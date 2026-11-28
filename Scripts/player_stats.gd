@@ -105,6 +105,8 @@ func buy_upgrade(stat: String) -> bool:
 
 
 func get_damage() -> int:
+	if Cheats.one_shot:
+		return Cheats.ONE_SHOT_DAMAGE
 	return levels["strength"] * DAMAGE_PER_STRENGTH_LEVEL
 
 

@@ -26,6 +26,7 @@ Transition="*res://Scripts/transition.gd"
 Audio="*res://Scripts/audio.gd"
 Juice="*res://Scripts/juice.gd"
 RoomBanner="*res://Scripts/room_banner.gd"
+Cheats="*res://Scripts/cheats.gd"
 
 [display]
 
