@@ -9,13 +9,16 @@ const WARPS := {
 	KEY_F6: ["res://Scenes/dungeon_room_boss.tscn", "FromRoom3"],
 }
 
+# flip to true to bind the cheat keys again
+const ENABLED := false
+
 var god := false
 var one_shot := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	if not OS.is_debug_build():
+	if not ENABLED or not OS.is_debug_build():
 		set_process_unhandled_input(false)
 
 

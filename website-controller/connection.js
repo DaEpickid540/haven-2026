@@ -26,6 +26,26 @@ let relay = null;
 let packet = new Uint8Array(4);
 const FALLBACK = 3000;
 
+// Prompts arrive from the network (socket, data channel, relay); a malformed
+// or unexpectedly shaped one must not throw out of the event handler.
+function showRemotePrompt(raw) {
+  let menu = null;
+  try {
+    menu = JSON.parse(raw || "null");
+  } catch {
+    return;
+  }
+  if (menu && (!Array.isArray(menu.lines) || !Array.isArray(menu.buttons))) menu = null;
+  try {
+    showPrompt(menu);
+  } catch (err) {
+    console.warn("Bad prompt from game:", err);
+  }
+}
+
+const CODE_RE = /^[A-HJKMNP-Z2-9]{5}$/;
+let retryDelay = 1000;
+
 function setLink(mode, label) {
   link.dataset.state = mode;
   linkLabel.textContent = label;
@@ -49,14 +69,17 @@ function send(data) {
 function connect() {
   socket = new WebSocket(GAME_URL);
   socket.onopen = () => {
+    retryDelay = 1000;
     setLink("on", "Connected");
     socket.send(packet);
   };
-  socket.onmessage = (e) => showPrompt(JSON.parse(e.data));
+  socket.onmessage = (e) => showRemotePrompt(e.data);
   socket.onclose = () => {
     setLink("connecting", "Searching");
     showPrompt(null);
-    setTimeout(connect, 1000);
+    // Back off while the game isn't running instead of hammering every second.
+    setTimeout(connect, retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 10000);
   };
 }
 
@@ -107,7 +130,7 @@ async function openRelay(fb, code) {
       if (!direct) askCode("Disconnected");
     } else if (!direct && room.prompt !== mine.shown) {
       mine.shown = room.prompt;
-      showPrompt(JSON.parse(room.prompt || "null"));
+      showRemotePrompt(room.prompt);
     }
   });
   if (!(channel && channel.readyState === "open")) setLink("on", "Connected");
@@ -121,11 +144,20 @@ async function join(code) {
   const node = fb.ref(fb.db, `${fb.PAIRS}/${code}`);
   const snap = await fb.get(node);
   const pair = snap.val();
-  if (!pair || pair.answer || pair.expiresAt < Date.now()) {
+  if (!pair || pair.answer || typeof pair.offer !== "string" || pair.expiresAt < Date.now()) {
     throw new Error("Code not found");
   }
 
   const pc = new RTCPeerConnection(fb.ICE);
+  try {
+    await negotiate(fb, node, code, pc, pair);
+  } catch (err) {
+    pc.close(); // don't leak a half-open connection on a failed pairing
+    throw err;
+  }
+}
+
+async function negotiate(fb, node, code, pc, pair) {
   let falling = false;
   pc.ondatachannel = (e) => {
     channel = e.channel;
@@ -134,7 +166,7 @@ async function join(code) {
       setLink("on", "Connected");
       channel.send(packet);
     };
-    channel.onmessage = (msg) => showPrompt(JSON.parse(msg.data));
+    channel.onmessage = (msg) => showRemotePrompt(msg.data);
     channel.onclose = () => {
       channel = null;
       pc.close();
@@ -163,6 +195,10 @@ pairForm.onsubmit = (e) => {
   e.preventDefault();
   const code = pairInput.value.trim().toUpperCase();
   if (code.length !== 5) return;
+  if (!CODE_RE.test(code)) {
+    askCode("Code not found");
+    return;
+  }
   pairForm.hidden = true;
   setLink("connecting", "Pairing");
   join(code).catch((err) => askCode(err.message === "Code not found" ? "Code not found" : "Pairing failed"));

@@ -16,6 +16,10 @@ const link = (window.padLink = {
   connected: false,
   prompt: "null",
   choices: [],
+  pushChoice(pick) {
+    // Bounded: choices come from the phone and are drained once per frame.
+    if (this.choices.length < 32) this.choices.push(pick);
+  },
   takeChoice() {
     return this.choices.length ? this.choices.shift() : "";
   },
@@ -133,7 +137,7 @@ async function host() {
     box.hidden = true;
   };
   channel.onmessage = (e) => {
-    if (typeof e.data === "string") link.choices.push(e.data);
+    if (typeof e.data === "string") link.pushChoice(e.data);
     else {
       const data = new Uint8Array(e.data);
       link.buttons = (data[0] || 0) | ((data[3] || 0) << 8);
@@ -185,7 +189,7 @@ async function host() {
     });
     const stopChoice = onValue(child(mine, "choice"), (snap) => {
       const pick = snap.val();
-      if (typeof pick === "string") link.choices.push(pick.slice(pick.indexOf(":") + 1));
+      if (typeof pick === "string") link.pushChoice(pick.slice(pick.indexOf(":") + 1));
     });
     stopRelay = () => {
       stopPad();
@@ -206,10 +210,15 @@ async function host() {
   });
 }
 
+let startDelay = 5000;
 function start() {
-  ready.then(host).catch((err) => {
+  ready.then(host).then(() => { startDelay = 5000; }).catch((err) => {
     console.warn("Pad pairing unavailable:", err);
     statusEl.textContent = "Phone pad unavailable";
+    // Offline / sign-in failed / no free code: try again later instead of
+    // leaving the pad dead for the whole session.
+    setTimeout(start, startDelay);
+    startDelay = Math.min(startDelay * 2, 60000);
   });
 }
 
